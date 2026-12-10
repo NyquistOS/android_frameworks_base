@@ -39,3 +39,5 @@
 #
 # Add your custom mappings below this line (with no "#" at the start of the line):
 
+audio/x-dsf dsf
+audio/x-dff dff dsdiff
