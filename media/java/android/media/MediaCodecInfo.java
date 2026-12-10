@@ -1725,6 +1725,9 @@ public final class MediaCodecInfo {
 
             private static final int MAX_INPUT_CHANNEL_COUNT = 30;
 
+            // 1-bit DSD, as decoded by c2.android.dsd.decoder.
+            private static final String MIMETYPE_AUDIO_DSD = "audio/vnd.sony.dsd";
+
             public Range<Integer> getBitrateRange() {
                 return mBitrateRange;
             }
@@ -1789,6 +1792,13 @@ public final class MediaCodecInfo {
                 mBitrateRange = Range.create(0, Integer.MAX_VALUE);
                 mInputChannelRanges = new Range[] {Range.create(1, MAX_INPUT_CHANNEL_COUNT)};
                 // mBitrateRange = Range.create(1, 320000);
+                if (mParent.getMimeType().equalsIgnoreCase(MIMETYPE_AUDIO_DSD)) {
+                    // 1-bit DSD runs at 64 to 1024 times 44.1 or 48 kHz, far above the PCM
+                    // limits.
+                    mSampleRateRanges = new Range[] { Range.create(64 * 44100, 1024 * 48000) };
+                    mSampleRates = null;
+                    return;
+                }
                 final int minSampleRate = SystemProperties
                         .getInt("ro.mediacodec.min_sample_rate", 7350);
                 final int maxSampleRate = SystemProperties
@@ -1969,6 +1979,14 @@ public final class MediaCodecInfo {
                     sampleRateRanges = new Range[] { Range.create(1, 655350) };
                     // lossless codec, so bitrate is ignored
                     maxChannels = 255;
+                } else if (mime.equalsIgnoreCase(MIMETYPE_AUDIO_DSD)) {
+                    // DSD64 to DSD1024 in the 44.1 kHz and the 48 kHz families.
+                    sampleRates = new int[] {
+                            2822400, 3072000, 5644800, 6144000, 11289600,
+                            12288000, 22579200, 24576000, 45158400, 49152000 };
+                    // uncompressed: one bit per sample and channel
+                    bitRates = Range.create(2822400, 8 * 49152000);
+                    maxChannels = 8;
                 } else if (mime.equalsIgnoreCase(MediaFormat.MIMETYPE_AUDIO_G711_ALAW)
                         || mime.equalsIgnoreCase(MediaFormat.MIMETYPE_AUDIO_G711_MLAW)) {
                     sampleRates = new int[] { 8000 };
