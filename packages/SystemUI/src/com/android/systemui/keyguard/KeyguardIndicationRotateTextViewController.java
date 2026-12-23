@@ -88,6 +88,9 @@ public class KeyguardIndicationRotateTextViewController extends
 
     private boolean mIsDozing;
 
+    // Whether the messages take turns: nobody sees them while the screen is off
+    private boolean mRotationPaused;
+
     public KeyguardIndicationRotateTextViewController(
             KeyguardIndicationTextView view,
             @Main DelayableExecutor executor,
@@ -296,6 +299,22 @@ public class KeyguardIndicationRotateTextViewController extends
         return indication.getMinVisibilityMillis();
     }
 
+    /**
+     * Pause or resume switching between the messages. Resuming moves on to the next message, if
+     * there is one.
+     */
+    public void setRotationPaused(boolean paused) {
+        if (paused == mRotationPaused) {
+            return;
+        }
+        mRotationPaused = paused;
+        if (paused) {
+            cancelScheduledIndication();
+        } else if (!mIsDozing && mIndicationQueue.size() > 0) {
+            showIndication(mIndicationQueue.get(0));
+        }
+    }
+
     protected boolean isNextIndicationScheduled() {
         return mShowNextIndicationRunnable != null;
     }
@@ -303,6 +322,9 @@ public class KeyguardIndicationRotateTextViewController extends
 
     private void scheduleShowNextIndication(long msUntilShowNextMsg) {
         cancelScheduledIndication();
+        if (mRotationPaused) {
+            return;
+        }
         mShowNextIndicationRunnable = new ShowNextIndication(msUntilShowNextMsg);
     }
 
@@ -369,6 +391,7 @@ public class KeyguardIndicationRotateTextViewController extends
         pw.println("    currentTextViewMessage=" + mView.getText());
         pw.println("    currentStoredMessage=" + mView.getMessage());
         pw.println("    dozing:" + mIsDozing);
+        pw.println("    rotationPaused:" + mRotationPaused);
         pw.println("    queue:" + mIndicationQueue);
         pw.println("    showNextIndicationRunnable:" + mShowNextIndicationRunnable);
 

@@ -50,6 +50,7 @@ import static com.android.systemui.keyguard.KeyguardIndicationRotateTextViewCont
 import static com.android.systemui.keyguard.KeyguardIndicationRotateTextViewController.INDICATION_TYPE_TRUST;
 import static com.android.systemui.keyguard.KeyguardIndicationRotateTextViewController.INDICATION_TYPE_USER_LOCKED;
 import static com.android.systemui.keyguard.KeyguardIndicationRotateTextViewController.INDICATION_TYPE_WATCH_DISCONNECTED;
+import static com.android.systemui.keyguard.ScreenLifecycle.SCREEN_OFF;
 import static com.android.systemui.keyguard.ScreenLifecycle.SCREEN_ON;
 import static com.android.systemui.log.core.LogLevel.ERROR;
 import static com.android.systemui.plugins.FalsingManager.LOW_PENALTY;
@@ -268,7 +269,24 @@ public class KeyguardIndicationController {
 
     private final ScreenLifecycle.Observer mScreenObserver = new ScreenLifecycle.Observer() {
         @Override
+        public void onScreenTurningOn() {
+            setRotationPaused(false);
+        }
+
+        @Override
+        public void onScreenTurnedOff() {
+            setRotationPaused(true);
+        }
+
+        private void setRotationPaused(boolean paused) {
+            if (mRotateTextViewController != null) {
+                mRotateTextViewController.setRotationPaused(paused);
+            }
+        }
+
+        @Override
         public void onScreenTurnedOn() {
+            setRotationPaused(false);
             mHandler.removeMessages(MSG_RESET_ERROR_MESSAGE_ON_SCREEN_ON);
             if (mBiometricErrorMessageToShowOnScreenOn != null) {
                 String followUpMessage = mFaceLockedOutThisAuthSession
@@ -448,6 +466,8 @@ public class KeyguardIndicationController {
                 mStatusBarStateController,
                 mKeyguardLogger
         );
+        mRotateTextViewController.setRotationPaused(
+                mScreenLifecycle.getScreenState() == SCREEN_OFF);
         updateDeviceEntryIndication(false /* animate */);
         updateOrganizedOwnedDevice();
         if (mBroadcastReceiver == null) {
