@@ -31,6 +31,7 @@ import android.content.Context;
 import android.content.IIntentReceiver;
 import android.content.Intent;
 import android.hardware.display.DisplayManagerInternal;
+import android.media.AudioAttributes;
 import android.media.AudioManager;
 import android.media.Ringtone;
 import android.media.RingtoneManager;
@@ -1316,23 +1317,28 @@ public class Notifier {
             final String soundPath = Settings.Global.getString(mContext.getContentResolver(),
                     wireless ? Settings.Global.WIRELESS_CHARGING_STARTED_SOUND
                             : Settings.Global.CHARGING_STARTED_SOUND);
-            if ("silent".equals(soundPath)) {
-                mIsPlayingChargingStartedFeedback.set(false);
-                return;
-            }
-
-            Uri soundUri = Uri.parse(soundPath);
-            if (soundUri != null) {
+            try {
+                if (soundPath == null || soundPath.isEmpty() || "silent".equals(soundPath)) {
+                    return;
+                }
+                Uri soundUri = Uri.parse(soundPath);
                 if (!soundUri.isAbsolute()) {
                     soundUri = Uri.parse("file://" + soundPath);
                 }
-                final Ringtone sfx = RingtoneManager.getRingtone(mContext, soundUri);
+                final AudioAttributes attributes = new AudioAttributes.Builder()
+                        .setInternalLegacyStreamType(AudioManager.STREAM_SYSTEM)
+                        .build();
+                final Ringtone sfx = RingtoneManager.getRingtone(mContext, soundUri,
+                        /* volumeShaperConfig= */ null, attributes);
                 if (sfx != null) {
-                    sfx.setStreamType(AudioManager.STREAM_SYSTEM);
-                    sfx.play();
+                    // Delayed track removal during GC can wake the idle audio mixer.
+                    sfx.playAndRelease();
                 }
+            } catch (RuntimeException e) {
+                Slog.w(TAG, "Could not play charging sound", e);
+            } finally {
+                mIsPlayingChargingStartedFeedback.set(false);
             }
-            mIsPlayingChargingStartedFeedback.set(false);
         });
     }
 

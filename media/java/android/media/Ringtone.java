@@ -539,15 +539,36 @@ public class Ringtone {
      * Plays the ringtone.
      */
     public void play() {
+        play(false);
+    }
+
+    /**
+     * Plays a single-use ringtone and releases its local player when playback finishes.
+     * The caller must not reuse the ringtone.
+     * @hide
+     */
+    public void playAndRelease() {
+        try {
+            play(true);
+        } catch (RuntimeException e) {
+            destroyLocalPlayer();
+            throw e;
+        }
+    }
+
+    private void play(boolean releaseOnCompletion) {
         if (mLocalPlayer != null) {
             // Play ringtones if stream volume is over 0 or if it is a haptic-only ringtone
             // (typically because ringer mode is vibrate).
             if (mAudioManager.getStreamVolume(AudioAttributes.toLegacyStreamType(mAudioAttributes))
                     != 0) {
-                startLocalPlayer();
+                startLocalPlayer(releaseOnCompletion);
             } else if (!mAudioAttributes.areHapticChannelsMuted() && hasHapticChannels()) {
                 // is haptic only ringtone
-                startLocalPlayer();
+                startLocalPlayer(releaseOnCompletion);
+            } else if (releaseOnCompletion) {
+                // A muted player never starts and receives no completion callback.
+                destroyLocalPlayer();
             }
         } else if (mAllowRemote && (mRemotePlayer != null) && (mUri != null)) {
             final Uri canonicalUri = mUri.getCanonicalUri();
@@ -561,12 +582,12 @@ public class Ringtone {
                 mRemotePlayer.playWithVolumeShaping(mRemoteToken, canonicalUri, mAudioAttributes,
                         volume, looping, mVolumeShaperConfig);
             } catch (RemoteException e) {
-                if (!playFallbackRingtone()) {
+                if (!playFallbackRingtone(releaseOnCompletion)) {
                     Log.w(TAG, "Problem playing ringtone: " + e);
                 }
             }
         } else {
-            if (!playFallbackRingtone()) {
+            if (!playFallbackRingtone(releaseOnCompletion)) {
                 Log.w(TAG, "Neither local nor remote playback available");
             }
         }
@@ -633,14 +654,19 @@ public class Ringtone {
         }
     }
 
-    private void startLocalPlayer() {
+    private void startLocalPlayer(boolean releaseOnCompletion) {
         if (mLocalPlayer == null) {
             return;
         }
         synchronized (sActiveRingtones) {
             sActiveRingtones.add(this);
         }
-        mLocalPlayer.setOnCompletionListener(mCompletionListener);
+        mLocalPlayer.setOnCompletionListener(releaseOnCompletion
+                ? mp -> {
+                    if (mp == mLocalPlayer) {
+                        destroyLocalPlayer();
+                    }
+                } : mCompletionListener);
         mLocalPlayer.start();
         if (mVolumeShaper != null) {
             mVolumeShaper.apply(VolumeShaper.Operation.PLAY);
@@ -668,7 +694,7 @@ public class Ringtone {
         }
     }
 
-    private boolean playFallbackRingtone() {
+    private boolean playFallbackRingtone(boolean releaseOnCompletion) {
         int streamType = AudioAttributes.toLegacyStreamType(mAudioAttributes);
         if (mAudioManager.getStreamVolume(streamType) == 0) {
             return false;
@@ -703,7 +729,7 @@ public class Ringtone {
                 mVolumeShaper = mLocalPlayer.createVolumeShaper(mVolumeShaperConfig);
             }
             mLocalPlayer.prepare();
-            startLocalPlayer();
+            startLocalPlayer(releaseOnCompletion);
             afd.close();
         } catch (IOException ioe) {
             destroyLocalPlayer();
