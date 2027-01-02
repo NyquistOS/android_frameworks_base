@@ -371,6 +371,15 @@ public class UsbManager {
     public static final String USB_FUNCTION_UVC = "uvc";
 
     /**
+     * Name of the USB Audio Class 2 function: the device as the sound card
+     * of the host.
+     * Used in extras for the {@link #ACTION_USB_STATE} broadcast
+     *
+     * @hide
+     */
+    public static final String USB_FUNCTION_UAC2 = "uac2";
+
+    /**
      * Name of Gadget Hal Not Present;
      *
      * @hide
@@ -802,8 +811,17 @@ public class UsbManager {
     @SystemApi
     public static final long FUNCTION_UVC = 1 << 7;
 
+    /**
+     * Code for the USB Audio Class 2 function: the device as the sound card
+     * of the host. Passed as a mask into {@link #setCurrentFunctions(long)}
+     * Only supported by gadget HALs that know it; {@code GadgetFunction}
+     * does not have it.
+     * @hide
+     */
+    public static final long FUNCTION_UAC2 = 1 << 20;
+
     private static final long SETTABLE_FUNCTIONS = FUNCTION_MTP | FUNCTION_PTP | FUNCTION_RNDIS
-            | FUNCTION_MIDI | FUNCTION_NCM | FUNCTION_UVC;
+            | FUNCTION_MIDI | FUNCTION_NCM | FUNCTION_UVC | FUNCTION_UAC2;
 
     private static final Map<String, Long> FUNCTION_NAME_TO_CODE = new HashMap<>();
 
@@ -822,6 +840,7 @@ public class UsbManager {
         FUNCTION_NAME_TO_CODE.put(UsbManager.USB_FUNCTION_ADB, FUNCTION_ADB);
         FUNCTION_NAME_TO_CODE.put(UsbManager.USB_FUNCTION_NCM, FUNCTION_NCM);
         FUNCTION_NAME_TO_CODE.put(UsbManager.USB_FUNCTION_UVC, FUNCTION_UVC);
+        FUNCTION_NAME_TO_CODE.put(UsbManager.USB_FUNCTION_UAC2, FUNCTION_UAC2);
     }
 
     /** @hide */
@@ -836,6 +855,7 @@ public class UsbManager {
             FUNCTION_ADB,
             FUNCTION_NCM,
             FUNCTION_UVC,
+            FUNCTION_UAC2,
     })
     @Retention(RetentionPolicy.SOURCE)
     public @interface UsbFunctionMode {}
@@ -2597,7 +2617,8 @@ public class UsbManager {
 
     /**
      * Returns whether the given functions are valid inputs to UsbManager.
-     * Currently the empty functions or any of MTP, PTP, RNDIS, MIDI, NCM, UVC are accepted.
+     * Currently the empty functions or any of MTP, PTP, RNDIS, MIDI, NCM, UVC, UAC2 are
+     * accepted.
      *
      * Only one function may be set at a time, except for RNDIS and NCM, which can be set together
      * because from a user perspective they are the same function (tethering).
@@ -2645,6 +2666,9 @@ public class UsbManager {
         }
         if ((functions & FUNCTION_UVC) != 0) {
             joiner.add(UsbManager.USB_FUNCTION_UVC);
+        }
+        if ((functions & FUNCTION_UAC2) != 0) {
+            joiner.add(UsbManager.USB_FUNCTION_UAC2);
         }
         if ((functions & FUNCTION_ADB) != 0) {
             joiner.add(UsbManager.USB_FUNCTION_ADB);
