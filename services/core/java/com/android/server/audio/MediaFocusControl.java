@@ -1453,6 +1453,18 @@ public class MediaFocusControl implements PlayerFocusEnforcer {
             return AudioManager.AUDIOFOCUS_REQUEST_FAILED;
         }
 
+        // Nothing is mixed with bit-perfect playback: a sound that would only make it duck is not
+        // heard, so leave the playback alone. Sounds that pause it are heard once it stops.
+        if (focusChangeHint == AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK
+                && flags != AudioManager.AUDIOFOCUS_FLAG_TEST
+                && !isForCall
+                && AudioSystem.isBitPerfectPlaybackActive()) {
+            mEventLogger.enqueue(new EventLogger.StringEvent(
+                    "requestAudioFocus() from uid " + uid
+                            + " ignored due to bit-perfect playback").printLog(TAG));
+            return AudioManager.AUDIOFOCUS_REQUEST_GRANTED;
+        }
+
         synchronized(mAudioFocusLock) {
             // check whether a focus freeze is in place and filter
             if (isFocusFrozenForTest()) {

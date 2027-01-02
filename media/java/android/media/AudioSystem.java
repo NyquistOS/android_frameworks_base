@@ -2489,6 +2489,12 @@ public class AudioSystem
 
     /**
      * @hide
+     * Whether a client plays bit-perfect: every other client of its device is muted then.
+     */
+    public static native boolean isBitPerfectPlaybackActive();
+
+    /**
+     * @hide
      * Send audio HAL server process pids to native audioserver process for use
      * when generating audio HAL servers tombstones
      */

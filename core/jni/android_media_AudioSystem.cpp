@@ -2725,6 +2725,10 @@ android_media_AudioSystem_isHapticPlaybackSupported(JNIEnv *env, jobject thiz)
     return AudioSystem::isHapticPlaybackSupported();
 }
 
+static jboolean android_media_AudioSystem_isBitPerfectPlaybackActive(JNIEnv *env, jobject thiz) {
+    return AudioSystem::isBitPerfectPlaybackActive();
+}
+
 static jboolean android_media_AudioSystem_isUltrasoundSupported(JNIEnv *env, jobject thiz) {
     return AudioSystem::isUltrasoundSupported();
 }
@@ -3544,6 +3548,7 @@ static const JNINativeMethod gMethods[] = {
         MAKE_AUDIO_SYSTEM_METHOD(setA11yServicesUids),
         MAKE_AUDIO_SYSTEM_METHOD(isHapticPlaybackSupported),
         MAKE_AUDIO_SYSTEM_METHOD(isUltrasoundSupported),
+        MAKE_AUDIO_SYSTEM_METHOD(isBitPerfectPlaybackActive),
         MAKE_JNI_NATIVE_METHOD(
                 "getHwOffloadFormatsSupportedForBluetoothMedia", "(ILjava/util/ArrayList;)I",
                 android_media_AudioSystem_getHwOffloadFormatsSupportedForBluetoothMedia),
